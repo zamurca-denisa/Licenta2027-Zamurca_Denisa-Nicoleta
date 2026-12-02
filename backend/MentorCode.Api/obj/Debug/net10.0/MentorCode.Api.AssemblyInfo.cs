@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bacc747a5c733c2c7f0e505f1b9adfeb18fd666d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+24d88cf911d48be1a9360ce79987429c504780fc")]
 [assembly: System.Reflection.AssemblyProductAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

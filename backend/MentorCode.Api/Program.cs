@@ -1,4 +1,10 @@
+using MentorCode.Api.Services.StudentModel;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddScoped<EvidenceService>();
+builder.Services.AddScoped<MisconceptionStateService>();
+builder.Services.AddScoped<MisconceptionTrackingService>();
 
 var app = builder.Build();
 

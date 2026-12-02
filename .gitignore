@@ -1,15 +1,21 @@
-# Python
-__pycache__/
-*.pyc
-backend/.venv/
-.venv/
+# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
 
-# Environment variables
-.env
+# Testing
+**/TestResults/
 
 # VS Code
 .vscode/
 
-# OS
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Operating system
 .DS_Store
 Thumbs.db
