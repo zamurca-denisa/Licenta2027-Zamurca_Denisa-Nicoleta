@@ -1,6 +1,106 @@
-@MentorCode.Api_HostAddress = http://localhost:5184
+@MentorCode.Api_HostAddress = https://localhost:7206
 
-GET {{MentorCode.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Sesiune de administrator pentru exemplele de gestiune. Configurează variabilele în mediul local al clientului HTTP.
+# @name anonymousCsrf
+GET {{MentorCode.Api_HostAddress}}/api/auth/csrf
 
 ###
+POST {{MentorCode.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{anonymousCsrf.response.body.$.token}}
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Tokenul sesiunii autentificate
+# @name csrf
+GET {{MentorCode.Api_HostAddress}}/api/auth/csrf
+
+### Rulează cererile în ordine pe instanța locală, folosind date fictive.
+# @name createStudent
+POST {{MentorCode.Api_HostAddress}}/api/students
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "firstName": "Ana",
+  "lastName": "Exemplu",
+  "email": "ana-{{$guid}}@example.test"
+}
+
+### Creează o problemă
+# @name createProblem
+POST {{MentorCode.Api_HostAddress}}/api/problems
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Suma elementelor",
+  "description": "Calculează suma numerelor dintr-un tablou.",
+  "difficulty": " easy ",
+  "concept": "Arrays"
+}
+
+###
+@studentId = {{createStudent.response.body.$.id}}
+@problemId = {{createProblem.response.body.$.id}}
+
+GET {{MentorCode.Api_HostAddress}}/api/problems/{{problemId}}
+
+### Ambele filtre sunt opționale
+GET {{MentorCode.Api_HostAddress}}/api/problems?difficulty=Easy&concept=Arrays
+
+### Modifică problema
+PUT {{MentorCode.Api_HostAddress}}/api/problems/{{problemId}}
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Suma elementelor pare",
+  "description": "Calculează suma numerelor pare dintr-un tablou.",
+  "difficulty": "Medium",
+  "concept": "Arrays"
+}
+
+### Prima încercare
+# @name firstAttempt
+POST {{MentorCode.Api_HostAddress}}/api/submissions
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "problemId": {{problemId}},
+  "code": "def total(values):\n    return sum(values)\n",
+  "language": "Python"
+}
+
+### A doua încercare
+POST {{MentorCode.Api_HostAddress}}/api/submissions
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "problemId": {{problemId}},
+  "code": "def total(values):\n    return sum(x for x in values if x % 2 == 0)\n",
+  "language": "Python"
+}
+
+### Consultă prima încercare după a doua trimitere
+GET {{MentorCode.Api_HostAddress}}/api/submissions/{{firstAttempt.response.body.$.id}}
+
+###
+GET {{MentorCode.Api_HostAddress}}/api/students/{{studentId}}/submissions
+
+###
+GET {{MentorCode.Api_HostAddress}}/api/problems/{{problemId}}/submissions
+
+###
+GET {{MentorCode.Api_HostAddress}}/api/students/{{studentId}}/problems/{{problemId}}/submissions
+
+### Răspuns așteptat după trimiterea soluțiilor: 409 Conflict
+DELETE {{MentorCode.Api_HostAddress}}/api/problems/{{problemId}}
+X-CSRF-TOKEN: {{csrf.response.body.$.token}}

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+95332963ff11752c1dbfe4a55d4139d5f4cd64a8")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+998eb12e4bee4f13dbb0eab211c3424e2731cd7d")]
 [assembly: System.Reflection.AssemblyProductAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MentorCode.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

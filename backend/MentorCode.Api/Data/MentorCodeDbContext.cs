@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using MentorCode.Api.Models;
 
 namespace MentorCode.Api.Data;
 
-public class MentorCodeDbContext : DbContext
+public class MentorCodeDbContext : IdentityUserContext<StudentAccount>
 {
     public MentorCodeDbContext(
         DbContextOptions<MentorCodeDbContext> options)
@@ -30,6 +32,28 @@ public class MentorCodeDbContext : DbContext
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<StudentAccount>().HasOne(a => a.Student).WithOne()
+            .HasForeignKey<StudentAccount>(a => a.StudentId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.HasCollation("concept_case_insensitive", locale: "und-u-ks-level2",
+            provider: "icu", deterministic: false);
+
+        modelBuilder.Entity<Misconception>()
+            .Property(m => m.Concept)
+            .UseCollation("concept_case_insensitive")
+            .Metadata.SetValueComparer(new CaseInsensitiveValueComparer());
+
+        modelBuilder.Entity<Misconception>()
+            .HasIndex(m => new { m.StudentId, m.Concept })
+            .IsUnique();
+
+        modelBuilder.Entity<MisconceptionEvidence>()
+            .HasIndex(e => new { e.MisconceptionId, e.SubmissionId })
+            .IsUnique();
+
+        modelBuilder.Entity<MisconceptionEvidence>()
+            .ToTable(t => t.HasCheckConstraint("CK_MisconceptionEvidence_Confidence",
+                "\"Confidence\" BETWEEN 0 AND 1"));
 
         modelBuilder.Entity<Submission>()
             .HasOne<Student>()
@@ -71,4 +95,4 @@ public class MentorCodeDbContext : DbContext
             .HasIndex(s => s.Email)
             .IsUnique();
     }
-}    
+}

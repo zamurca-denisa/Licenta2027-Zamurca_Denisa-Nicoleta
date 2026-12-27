@@ -34,6 +34,8 @@ public class StudentRepository
         await db.SaveChangesAsync();
     }
 
+    public Task<bool> HasAccountAsync(int id) => db.Users.AnyAsync(a => a.StudentId == id);
+
     public async Task UpdateAsync(Student student)
     {
         db.Students.Update(student);

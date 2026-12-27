@@ -15,7 +15,7 @@ public static class StudentEndpoints
             var students = await service.GetAllAsync();
 
             return Results.Ok(students);
-        });
+        }).RequireAuthorization(StudentAccess.AdminPolicy);
 
         group.MapGet("/{id:int}", async (
             int id, StudentService service) =>
@@ -28,7 +28,7 @@ public static class StudentEndpoints
             }
 
             return Results.Ok(student);
-        });
+        }).ForOwner(StudentResource.Profile, "id");
 
         group.MapPost("/", async (
             StudentRequest request,
@@ -37,7 +37,7 @@ public static class StudentEndpoints
             var result = await service.CreateAsync(request);
 
             return ToHttpResult(result, created: true);
-        });
+        }).RequireAuthorization(StudentAccess.AdminPolicy);
 
         group.MapPut("/{id:int}", async (
             int id,
@@ -48,7 +48,7 @@ public static class StudentEndpoints
                 await service.UpdateAsync(id, request);
 
             return ToHttpResult(result);
-        });
+        }).ForOwner(StudentResource.Profile, "id");
 
         group.MapDelete("/{id:int}", async (
             int id, StudentService service) =>
@@ -61,7 +61,7 @@ public static class StudentEndpoints
             }
 
             return ToHttpResult(result);
-        });
+        }).RequireAuthorization(StudentAccess.AdminPolicy);
     }
 
     private static IResult ToHttpResult(

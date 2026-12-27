@@ -122,6 +122,10 @@ public class StudentService
             return new(StudentStatus.Invalid, Error: error);
         }
 
+        if (!string.Equals(student.Email, request.Email.Trim(), StringComparison.OrdinalIgnoreCase)
+            && await repository.HasAccountAsync(id))
+            return new(StudentStatus.Conflict, Error: "Account email cannot be changed through this endpoint.");
+
         student.FirstName = request.FirstName.Trim();
         student.LastName = request.LastName.Trim();
         student.Email =
@@ -167,7 +171,7 @@ public class StudentService
         catch (DbUpdateException ex) when
             (ex.InnerException is PostgresException
             {
-                SqlState: PostgresErrorCodes.ForeignKeyViolation
+                SqlState: PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation
             })
         {
             return new(
