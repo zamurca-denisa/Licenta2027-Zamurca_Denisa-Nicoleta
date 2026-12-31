@@ -19,3 +19,14 @@
 # Operating system
 .DS_Store
 Thumbs.db
+
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# IDE
+.vs/
+
+# Environment variables
+.env
+.env.*
