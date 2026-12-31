@@ -18,7 +18,10 @@ public static class EducationEndpoints
         services.AddScoped<StudentService>();
         services.AddScoped<ProblemRepository>();
         services.AddScoped<ProblemService>();
+        services.AddScoped<ProblemTestCaseService>();
+        services.AddScoped<ProblemTestCaseRepository>();
         services.AddScoped<SubmissionRepository>();
+        services.AddScoped<SubmissionEvaluationRepository>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<MisconceptionRepository>();
         services.AddScoped<MisconceptionEvidenceRepository>();
@@ -33,6 +36,7 @@ public static class EducationEndpoints
     {
         app.MapStudentEndpoints();
         app.MapProblemEndpoints();
+        app.MapProblemTestCaseEndpoints();
         app.MapSubmissionEndpoints();
         app.MapMisconceptionEndpoints();
         app.MapStatisticsEndpoints();

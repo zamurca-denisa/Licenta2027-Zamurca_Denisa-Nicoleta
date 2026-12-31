@@ -23,6 +23,31 @@ namespace MentorCode.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MentorCode.Api.Models.EvaluationJob", b =>
+                {
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Attempts")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EvaluationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("State")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("SubmissionId");
+
+                    b.HasIndex("EvaluationId");
+
+                    b.HasIndex("State", "SubmissionId");
+
+                    b.ToTable("EvaluationJobs");
+                });
+
             modelBuilder.Entity("MentorCode.Api.Models.Misconception", b =>
                 {
                     b.Property<int>("Id")
@@ -166,6 +191,41 @@ namespace MentorCode.Api.Migrations
                     b.ToTable("Problems");
                 });
 
+            modelBuilder.Entity("MentorCode.Api.Models.ProblemTestCase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExpectedOutput")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Input")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsSample")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ProblemId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProblemId");
+
+                    b.ToTable("ProblemTestCases", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProblemTestCases_Size", "octet_length(\"Input\") <= 65536 AND octet_length(\"ExpectedOutput\") <= 65536");
+                        });
+                });
+
             modelBuilder.Entity("MentorCode.Api.Models.Student", b =>
                 {
                     b.Property<int>("Id")
@@ -305,6 +365,76 @@ namespace MentorCode.Api.Migrations
                     b.ToTable("Submissions");
                 });
 
+            modelBuilder.Entity("MentorCode.Api.Models.SubmissionEvaluation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeSpan>("Duration")
+                        .HasColumnType("interval");
+
+                    b.Property<DateTime>("EvaluatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Passed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Unexecuted")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubmissionId", "Id");
+
+                    b.ToTable("SubmissionEvaluations");
+                });
+
+            modelBuilder.Entity("MentorCode.Api.Models.SubmissionTestResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeSpan>("Duration")
+                        .HasColumnType("interval");
+
+                    b.Property<bool>("IsSample")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SubmissionEvaluationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestCaseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Verdict")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubmissionEvaluationId", "TestCaseId")
+                        .IsUnique();
+
+                    b.ToTable("SubmissionTestResults");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
                     b.Property<int>("Id")
@@ -371,6 +501,23 @@ namespace MentorCode.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MentorCode.Api.Models.EvaluationJob", b =>
+                {
+                    b.HasOne("MentorCode.Api.Models.SubmissionEvaluation", "Evaluation")
+                        .WithMany()
+                        .HasForeignKey("EvaluationId");
+
+                    b.HasOne("MentorCode.Api.Models.Submission", "Submission")
+                        .WithOne()
+                        .HasForeignKey("MentorCode.Api.Models.EvaluationJob", "SubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evaluation");
+
+                    b.Navigation("Submission");
+                });
+
             modelBuilder.Entity("MentorCode.Api.Models.Misconception", b =>
                 {
                     b.HasOne("MentorCode.Api.Models.Student", null)
@@ -404,6 +551,15 @@ namespace MentorCode.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MentorCode.Api.Models.ProblemTestCase", b =>
+                {
+                    b.HasOne("MentorCode.Api.Models.Problem", null)
+                        .WithMany()
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MentorCode.Api.Models.StudentAccount", b =>
                 {
                     b.HasOne("MentorCode.Api.Models.Student", "Student")
@@ -427,6 +583,24 @@ namespace MentorCode.Api.Migrations
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MentorCode.Api.Models.SubmissionEvaluation", b =>
+                {
+                    b.HasOne("MentorCode.Api.Models.Submission", null)
+                        .WithMany()
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MentorCode.Api.Models.SubmissionTestResult", b =>
+                {
+                    b.HasOne("MentorCode.Api.Models.SubmissionEvaluation", null)
+                        .WithMany("Tests")
+                        .HasForeignKey("SubmissionEvaluationId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -455,6 +629,11 @@ namespace MentorCode.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MentorCode.Api.Models.SubmissionEvaluation", b =>
+                {
+                    b.Navigation("Tests");
                 });
 #pragma warning restore 612, 618
         }

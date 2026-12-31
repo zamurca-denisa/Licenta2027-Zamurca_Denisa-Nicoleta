@@ -3,10 +3,12 @@ using MentorCode.Api.Models;
 using MentorCode.Api.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.Extensions.Options;
+using MentorCode.Api.Services.CodeEvaluation;
 
 namespace MentorCode.Api.Services;
 
-public class SubmissionService(SubmissionRepository repository)
+public class SubmissionService(SubmissionRepository repository, IOptions<AutomaticEvaluationOptions>? automatic = null)
 {
     private const string InvalidIds = "Student and problem IDs must be positive.";
 
@@ -25,7 +27,7 @@ public class SubmissionService(SubmissionRepository repository)
         return null;
     }
 
-    public async Task<ServiceResult<Submission>> CreateAsync(CreateSubmissionRequest request)
+    public async Task<ServiceResult<Submission>> CreateAsync(CreateSubmissionRequest request, CancellationToken token = default)
     {
         if (request.StudentId <= 0 || request.ProblemId <= 0)
         {
@@ -60,7 +62,12 @@ public class SubmissionService(SubmissionRepository repository)
 
         try
         {
-            await repository.AddAsync(submission);
+            if (automatic?.Value is { Enabled: true } options)
+            {
+                if (!await repository.TryEnqueueAsync(submission, options.Capacity, token))
+                    return new(ServiceStatus.Unavailable, Error: "Evaluation queue is full.");
+            }
+            else await repository.AddAsync(submission);
             return new(ServiceStatus.Success, submission);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException

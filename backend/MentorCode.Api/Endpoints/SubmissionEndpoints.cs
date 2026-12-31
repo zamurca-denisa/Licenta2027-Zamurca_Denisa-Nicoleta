@@ -1,5 +1,6 @@
 using MentorCode.Api.DTOs;
 using MentorCode.Api.Services;
+using MentorCode.Api.Repositories;
 
 namespace MentorCode.Api.Endpoints;
 
@@ -9,7 +10,23 @@ public static class SubmissionEndpoints
     {
         var api = app.MapGroup("/api").RequireAuthorization();
 
-        api.MapPost("/submissions", async (CreateSubmissionRequest request, SubmissionService service, StudentAccess access) =>
+        api.MapGet("/submissions/{submissionId:int}/evaluation", async (int submissionId,
+            SubmissionEvaluationRepository repository, HttpContext http, CancellationToken token) =>
+        {
+            http.Response.Headers.CacheControl = "private, no-store";
+            var result = await repository.LatestAsync(submissionId, token);
+            return result == null ? Results.NotFound() : Results.Ok(result);
+        }).ForOwner(StudentResource.Submission, "submissionId");
+
+        api.MapGet("/submissions/{submissionId:int}/evaluation/progress", async (int submissionId,
+            SubmissionEvaluationRepository repository, HttpContext http, CancellationToken token) =>
+        {
+            http.Response.Headers.CacheControl = "private, no-store";
+            var progress = await repository.ProgressAsync(submissionId, token);
+            return progress == null ? Results.NotFound() : Results.Ok(progress);
+        }).ForOwner(StudentResource.Submission, "submissionId");
+
+        api.MapPost("/submissions", async (CreateSubmissionRequest request, SubmissionService service, StudentAccess access, CancellationToken token) =>
         {
             var session = await access.CurrentAsync();
             if (session == null || !session.CanSubmitFor(request.StudentId)) return Results.Forbid();
@@ -17,7 +34,7 @@ public static class SubmissionEndpoints
             {
                 request.StudentId = session.StudentId;
             }
-            var result = await service.CreateAsync(request);
+            var result = await service.CreateAsync(request, token);
             return result.Value is { } submission
                 ? Results.Created($"/api/submissions/{submission.Id}", submission)
                 : result.ToHttpResult();

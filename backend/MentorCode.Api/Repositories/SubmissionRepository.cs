@@ -22,9 +22,22 @@ public class SubmissionRepository(MentorCodeDbContext db)
         await db.SaveChangesAsync();
     }
 
-    public Task<Submission?> GetByIdAsync(int id)
+    public async Task<bool> TryEnqueueAsync(Submission submission, int capacity, CancellationToken token)
     {
-        return db.Submissions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, token);
+        // Serialize admission only. Workers can complete jobs while a producer checks capacity.
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1296254294, -1)", token);
+        var active = await db.EvaluationJobs.CountAsync(j => j.State == JobState.Queued || j.State == JobState.Running, token);
+        if (active >= capacity) return false;
+        db.EvaluationJobs.Add(new EvaluationJob { Submission = submission });
+        await db.SaveChangesAsync(token);
+        await tx.CommitAsync(token);
+        return true;
+    }
+
+    public Task<Submission?> GetByIdAsync(int id, CancellationToken token = default)
+    {
+        return db.Submissions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, token);
     }
 
     public Task<List<Submission>> GetForStateCalculationAsync(int studentId, int[] submissionIds) =>

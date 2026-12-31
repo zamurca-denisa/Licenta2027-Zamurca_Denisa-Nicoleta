@@ -13,6 +13,7 @@ internal static class ServiceResultExtensions
             ServiceStatus.Invalid => Results.BadRequest(error),
             ServiceStatus.NotFound => Results.NotFound(error),
             ServiceStatus.Conflict => Results.Conflict(error),
+            ServiceStatus.Unavailable => Results.Json(error, statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => Results.StatusCode(500)
         };
     }

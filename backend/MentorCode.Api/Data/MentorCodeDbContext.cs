@@ -16,6 +16,10 @@ public class MentorCodeDbContext : IdentityUserContext<StudentAccount>
     public DbSet<Student> Students => Set<Student>();
 
     public DbSet<Problem> Problems => Set<Problem>();
+    public DbSet<ProblemTestCase> ProblemTestCases => Set<ProblemTestCase>();
+    public DbSet<SubmissionEvaluation> SubmissionEvaluations => Set<SubmissionEvaluation>();
+    public DbSet<EvaluationJob> EvaluationJobs => Set<EvaluationJob>();
+    public DbSet<SubmissionTestResult> SubmissionTestResults => Set<SubmissionTestResult>();
 
     public DbSet<Submission> Submissions => Set<Submission>();
 
@@ -32,6 +36,23 @@ public class MentorCodeDbContext : IdentityUserContext<StudentAccount>
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<EvaluationJob>().HasKey(j => j.SubmissionId);
+        modelBuilder.Entity<EvaluationJob>().Property(j => j.Attempts).IsConcurrencyToken();
+        modelBuilder.Entity<EvaluationJob>().Property(j => j.State).IsConcurrencyToken();
+        modelBuilder.Entity<EvaluationJob>().HasOne(j => j.Submission).WithOne()
+            .HasForeignKey<EvaluationJob>(j => j.SubmissionId);
+        modelBuilder.Entity<EvaluationJob>().HasIndex(j => new { j.State, j.SubmissionId });
+        modelBuilder.Entity<SubmissionEvaluation>().HasOne<Submission>().WithMany()
+            .HasForeignKey(e => e.SubmissionId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<SubmissionEvaluation>().HasIndex(e => new { e.SubmissionId, e.Id });
+        modelBuilder.Entity<SubmissionEvaluation>().HasMany(e => e.Tests).WithOne()
+            .HasForeignKey(t => t.SubmissionEvaluationId);
+        // TestCaseId is a historical identifier, intentionally independent of the live case.
+        modelBuilder.Entity<SubmissionTestResult>().HasIndex(t => new { t.SubmissionEvaluationId, t.TestCaseId }).IsUnique();
+        modelBuilder.Entity<ProblemTestCase>().HasOne<Problem>().WithMany()
+            .HasForeignKey(t => t.ProblemId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ProblemTestCase>().ToTable(t => t.HasCheckConstraint(
+            "CK_ProblemTestCases_Size", """octet_length("Input") <= 65536 AND octet_length("ExpectedOutput") <= 65536"""));
         modelBuilder.Entity<StudentAccount>().HasOne(a => a.Student).WithOne()
             .HasForeignKey<StudentAccount>(a => a.StudentId).OnDelete(DeleteBehavior.Restrict);
 
